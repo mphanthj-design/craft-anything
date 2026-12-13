@@ -17,6 +17,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y musl-tools build-essential perl pkg-config file linux-libc-dev
+          mkdir -p "$RUNNER_TEMP/uapi"
+          cp -r /usr/include/linux "$RUNNER_TEMP/uapi/"
+          cp -r /usr/include/aarch64-linux-gnu/asm "$RUNNER_TEMP/uapi/"
+          cp -r /usr/include/asm-generic "$RUNNER_TEMP/uapi/" 2>/dev/null || true
+          ls "$RUNNER_TEMP/uapi/linux/random.h"
 
       - name: Rust (stable, musl target)
         uses: dtolnay/rust-toolchain@stable
@@ -28,10 +33,11 @@ jobs:
           CC_aarch64_unknown_linux_musl: musl-gcc
           CXX_aarch64_unknown_linux_musl: musl-g++
           AR_aarch64_unknown_linux_musl: ar
-          CFLAGS_aarch64_unknown_linux_musl: "-I/usr/include"
-          AWS_LC_SYS_INCLUDES: "/usr/include"
           CARGO_BUILD_JOBS: "4"
-        run: cargo build --release -p craft-anything-cli --target aarch64-unknown-linux-musl
+        run: |
+          export CFLAGS_aarch64_unknown_linux_musl="-I$RUNNER_TEMP/uapi"
+          export AWS_LC_SYS_INCLUDES="$RUNNER_TEMP/uapi"
+          cargo build --release -p craft-anything-cli --target aarch64-unknown-linux-musl
 
       - name: Check binary
         run: |
