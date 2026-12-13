@@ -16,7 +16,7 @@ jobs:
       - name: Install native build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y musl-tools build-essential perl pkg-config file
+          sudo apt-get install -y musl-tools build-essential perl pkg-config file linux-libc-dev
 
       - name: Rust (stable, musl target)
         uses: dtolnay/rust-toolchain@stable
@@ -27,7 +27,9 @@ jobs:
         env:
           CC_aarch64_unknown_linux_musl: musl-gcc
           CXX_aarch64_unknown_linux_musl: musl-g++
-          AR_aarch64_unknown_linux_musl: musl-ar
+          AR_aarch64_unknown_linux_musl: ar
+          CFLAGS_aarch64_unknown_linux_musl: "-I/usr/include"
+          AWS_LC_SYS_INCLUDES: "/usr/include"
           CARGO_BUILD_JOBS: "4"
         run: cargo build --release -p craft-anything-cli --target aarch64-unknown-linux-musl
 
