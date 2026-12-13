@@ -1,0 +1,43 @@
+name: Build Craft Anything CLI (Termux musl static)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-cli-musl:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools build-essential perl pkg-config file
+
+      - name: Rust (stable, musl target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      - name: Build craft-anything-cli
+        env:
+          CC_aarch64_unknown_linux_musl: musl-gcc
+          CXX_aarch64_unknown_linux_musl: musl-g++
+          AR_aarch64_unknown_linux_musl: musl-ar
+          CARGO_BUILD_JOBS: "4"
+        run: cargo build --release -p craft-anything-cli --target aarch64-unknown-linux-musl
+
+      - name: Check binary
+        run: |
+          file target/aarch64-unknown-linux-musl/release/craft-anything-cli
+          ls -lh target/aarch64-unknown-linux-musl/release/craft-anything-cli
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craft-anything-cli-aarch64-musl
+          path: target/aarch64-unknown-linux-musl/release/craft-anything-cli
+          if-no-files-found: error
